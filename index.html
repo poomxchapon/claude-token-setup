@@ -212,11 +212,13 @@ echo %CLAUDE_CODE_OAUTH_TOKEN%</pre>
         <div class="li"><div class="dot">3</div><div class="txt"><b>เปิด Terminal แล้วใช้เลย</b><span>กด <code>Ctrl+`</code> → พิมพ์ <code>claude</code> หรือใช้ผ่านปุ่ม Extension</span></div></div>
       </div>
       <div class="reveal">
-        <p class="sub" style="margin-top:6px">หรือตั้งเฉพาะใน VS Code ผ่าน <code>settings.json</code></p>
+        <p class="sub" style="margin-top:6px">หรือใส่ใน <code>settings.json</code> ของ Claude Code</p>
         <div class="code">
-          <div class="bar"><i></i><i></i><i></i><span class="lbl">settings.json</span></div>
-<pre><span class="str">"terminal.integrated.env.windows"</span>: {
-  <span class="tok">"CLAUDE_CODE_OAUTH_TOKEN"</span>: <span class="str">"YOUR_TOKEN"</span>
+          <div class="bar"><i></i><i></i><i></i><span class="lbl">.claude/settings.json</span></div>
+<pre>{
+  <span class="str">"env"</span>: {
+    <span class="tok">"CLAUDE_CODE_OAUTH_TOKEN"</span>: <span class="str">"YOUR_TOKEN"</span>
+  }
 }</pre>
         </div>
         <div class="note warn"><span class="ic">⚠️</span><span>วิธีนี้ token อยู่ในไฟล์ settings — <b>อย่าเผลอ commit ขึ้น git</b></span></div>
@@ -266,7 +268,7 @@ claude setup-token</pre>
 </div>
 
 <div class="hud">
-  <div class="brand">จัดทำโดย <b>Friday</b> 🤖 · Oracle ของภูมิ · <span style="opacity:.6">v1.1</span></div>
+  <div class="brand">จัดทำโดย <b>Friday</b> 🤖 · Oracle ของภูมิ · <span style="opacity:.6">v1.2</span></div>
   <div class="nav">
     <button onclick="go(-1)" aria-label="prev">‹</button>
     <span class="counter" id="counter">1 / 7</span>
