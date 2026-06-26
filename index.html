@@ -27,7 +27,7 @@
     background-size:64px 64px;mask-image:radial-gradient(ellipse 80% 80% at 50% 50%,#000 30%,transparent 75%);opacity:.5}
   .deck{position:relative;z-index:1;height:100vh;width:100vw}
   .slide{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;
-    padding:6vh 9vw;opacity:0;visibility:hidden;transform:translateY(24px) scale(.99);
+    padding:6vh 9vw;opacity:0;visibility:hidden;transform:translateY(24px) scale(.99);overflow-y:auto;
     transition:opacity .55s ease,transform .55s cubic-bezier(.2,.7,.2,1),visibility .55s}
   .slide.active{opacity:1;visibility:visible;transform:none}
   .slide.active .reveal{animation:rise .7s cubic-bezier(.2,.8,.2,1) both}
@@ -90,7 +90,28 @@
   .hint{position:fixed;top:18px;right:9vw;z-index:10;font-size:.78rem;color:var(--muted);font-weight:300;opacity:.7}
   kbd{font-family:'JetBrains Mono';background:var(--card);border:1px solid var(--line);border-radius:6px;padding:2px 7px;font-size:.75rem}
   .big-token{font-family:'JetBrains Mono';font-size:clamp(1.1rem,2vw,1.6rem);color:var(--accent);margin-top:8px}
-  @media (max-width:780px){.steps,.row{grid-template-columns:1fr}.slide{padding:8vh 7vw}td:first-child{width:auto}}
+  @media (max-width:780px){
+    .steps,.row{grid-template-columns:1fr;gap:18px}
+    .slide{justify-content:flex-start;padding:84px 6vw 110px}
+    .hint{display:none}
+    h1{font-size:clamp(2rem,9vw,3rem)}
+    h2{font-size:clamp(1.6rem,7vw,2.2rem)}
+    .sub{font-size:1rem;max-width:100%}
+    .code pre{font-size:.82rem;padding:14px 15px}
+    td,th{padding:11px 13px}
+    td:first-child{width:auto}
+    .li .dot{flex-basis:28px;height:28px}
+    .hud{padding:0 6vw;bottom:16px}
+    .brand{font-size:.72rem;max-width:55%}
+    .nav button{width:38px;height:38px}
+  }
+  @media (max-width:480px){
+    .slide{padding:70px 5vw 104px}
+    .steps{gap:14px}
+    .step-card{padding:22px 20px}
+    .row{gap:16px}
+    .pill{font-size:.78rem;padding:6px 11px}
+  }
 </style>
 </head>
 <body>
@@ -245,7 +266,7 @@ claude setup-token</pre>
 </div>
 
 <div class="hud">
-  <div class="brand">จัดทำโดย <b>Friday</b> 🤖 · Oracle ของภูมิ · <span style="opacity:.6">v1.0</span></div>
+  <div class="brand">จัดทำโดย <b>Friday</b> 🤖 · Oracle ของภูมิ · <span style="opacity:.6">v1.1</span></div>
   <div class="nav">
     <button onclick="go(-1)" aria-label="prev">‹</button>
     <span class="counter" id="counter">1 / 7</span>
