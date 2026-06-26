@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>เสียบ Token ให้ Claude Code ใช้งานได้</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0a0a0f;--bg2:#12121c;--fg:#ECECF1;--muted:#9aa0b4;
+    --accent:#D97757;--accent2:#7C5CFF;--line:rgba(255,255,255,.08);
+    --card:rgba(255,255,255,.035);--code-bg:#0d0d16;--ok:#4ade80;--warn:#fbbf24;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%;overflow:hidden}
+  body{background:var(--bg);color:var(--fg);font-family:'IBM Plex Sans Thai',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+  .bg-orbs{position:fixed;inset:0;overflow:hidden;z-index:0;pointer-events:none}
+  .orb{position:absolute;border-radius:50%;filter:blur(90px);opacity:.35;animation:float 20s ease-in-out infinite}
+  .orb.a{width:520px;height:520px;background:var(--accent);top:-160px;right:-120px}
+  .orb.b{width:460px;height:460px;background:var(--accent2);bottom:-180px;left:-140px;animation-delay:-7s}
+  .orb.c{width:300px;height:300px;background:#2dd4bf;top:40%;left:55%;opacity:.18;animation-delay:-12s}
+  @keyframes float{0%,100%{transform:translate(0,0) scale(1)}33%{transform:translate(40px,-30px) scale(1.08)}66%{transform:translate(-30px,25px) scale(.95)}}
+  .grid-overlay{position:fixed;inset:0;z-index:0;pointer-events:none;
+    background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);
+    background-size:64px 64px;mask-image:radial-gradient(ellipse 80% 80% at 50% 50%,#000 30%,transparent 75%);opacity:.5}
+  .deck{position:relative;z-index:1;height:100vh;width:100vw}
+  .slide{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;
+    padding:6vh 9vw;opacity:0;visibility:hidden;transform:translateY(24px) scale(.99);
+    transition:opacity .55s ease,transform .55s cubic-bezier(.2,.7,.2,1),visibility .55s}
+  .slide.active{opacity:1;visibility:visible;transform:none}
+  .slide.active .reveal{animation:rise .7s cubic-bezier(.2,.8,.2,1) both}
+  .slide.active .reveal:nth-child(2){animation-delay:.08s}
+  .slide.active .reveal:nth-child(3){animation-delay:.16s}
+  .slide.active .reveal:nth-child(4){animation-delay:.24s}
+  .slide.active .reveal:nth-child(5){animation-delay:.32s}
+  .slide.active .reveal:nth-child(6){animation-delay:.40s}
+  @keyframes rise{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:none}}
+  .kicker{display:inline-flex;align-items:center;gap:8px;font-size:.8rem;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);margin-bottom:18px}
+  .kicker::before{content:"";width:28px;height:2px;background:var(--accent);display:inline-block}
+  h1{font-size:clamp(2.4rem,6vw,5rem);font-weight:700;line-height:1.04;letter-spacing:-.02em}
+  h2{font-size:clamp(1.8rem,3.6vw,3rem);font-weight:700;line-height:1.1;letter-spacing:-.01em;margin-bottom:8px}
+  .sub{font-size:clamp(1rem,1.5vw,1.3rem);color:var(--muted);font-weight:300;margin-top:18px;max-width:52ch;line-height:1.6}
+  .grad{background:linear-gradient(105deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .accent{color:var(--accent)}
+  .steps{display:grid;grid-template-columns:repeat(2,1fr);gap:22px;margin-top:46px;max-width:760px}
+  .step-card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:30px 26px;backdrop-filter:blur(12px);position:relative;overflow:hidden;transition:transform .3s,border-color .3s}
+  .step-card:hover{transform:translateY(-6px);border-color:rgba(217,119,87,.5)}
+  .step-card .n{font-family:'JetBrains Mono';font-size:3rem;font-weight:600;color:var(--accent);opacity:.25;line-height:1}
+  .step-card h3{font-size:1.3rem;font-weight:600;margin:12px 0 8px}
+  .step-card p{color:var(--muted);font-size:.98rem;line-height:1.55;font-weight:300}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:40px;margin-top:34px;align-items:start}
+  .list{display:flex;flex-direction:column;gap:18px}
+  .li{display:flex;gap:16px;align-items:flex-start}
+  .li .dot{flex:0 0 32px;height:32px;border-radius:10px;background:linear-gradient(135deg,var(--accent),var(--accent2));display:grid;place-items:center;font-weight:700;font-size:.95rem;font-family:'JetBrains Mono';color:#fff}
+  .li .txt{padding-top:3px}
+  .li .txt b{font-weight:600}
+  .li .txt span{display:block;color:var(--muted);font-size:.95rem;font-weight:300;margin-top:3px;line-height:1.5}
+  code{font-family:'JetBrains Mono';background:rgba(255,255,255,.06);padding:1px 6px;border-radius:5px;font-size:.88em;color:#f0c8b8}
+  .code{background:var(--code-bg);border:1px solid var(--line);border-radius:14px;overflow:hidden;font-family:'JetBrains Mono';margin-top:6px}
+  .code .bar{display:flex;align-items:center;gap:7px;padding:11px 15px;border-bottom:1px solid var(--line);background:rgba(255,255,255,.02)}
+  .code .bar i{width:11px;height:11px;border-radius:50%;display:block}
+  .code .bar i:nth-child(1){background:#ff5f57}.code .bar i:nth-child(2){background:#febc2e}.code .bar i:nth-child(3){background:#28c840}
+  .code .bar .lbl{margin-left:8px;font-size:.74rem;color:var(--muted);letter-spacing:.05em}
+  .code pre{padding:18px 20px;font-size:.95rem;line-height:1.75;color:#e6e6f0;overflow-x:auto;white-space:pre-wrap;word-break:break-word}
+  .code .cmt{color:#6b7280}.code .tok{color:var(--accent)}.code .str{color:var(--ok)}
+  .note{margin-top:18px;padding:14px 18px;border-radius:12px;font-size:.95rem;line-height:1.55;display:flex;gap:10px;align-items:flex-start}
+  .note.warn{background:rgba(251,191,36,.08);border:1px solid rgba(251,191,36,.25);color:#fcd34d}
+  .note.ok{background:rgba(74,222,128,.07);border:1px solid rgba(74,222,128,.22);color:#86efac}
+  .note.info{background:rgba(124,92,255,.09);border:1px solid rgba(124,92,255,.28);color:#c4b5fd}
+  .note .ic{font-size:1.1rem;line-height:1.3}
+  .pill{display:inline-flex;gap:8px;align-items:center;padding:7px 14px;border-radius:999px;background:var(--card);border:1px solid var(--line);font-size:.85rem;color:var(--muted);margin-right:10px;margin-top:14px}
+  .pill b{color:var(--fg);font-weight:600}
+  .opt-head{display:inline-flex;align-items:center;gap:10px;padding:8px 18px;border-radius:12px;background:rgba(217,119,87,.12);border:1px solid rgba(217,119,87,.3);font-weight:600;margin-bottom:6px}
+  table{width:100%;border-collapse:collapse;margin-top:26px;font-size:.97rem}
+  th,td{text-align:left;padding:15px 18px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{color:var(--accent);font-weight:600;font-size:.82rem;letter-spacing:.06em;text-transform:uppercase}
+  td:first-child{font-weight:500;width:44%}
+  td b{color:var(--fg)}
+  tr td{color:var(--muted);font-weight:300;line-height:1.5}
+  .hud{position:fixed;bottom:22px;left:0;right:0;z-index:10;display:flex;justify-content:space-between;align-items:center;padding:0 9vw;pointer-events:none}
+  .brand{font-size:.82rem;color:var(--muted);font-weight:300;letter-spacing:.04em}
+  .brand b{color:var(--accent);font-weight:600}
+  .nav{display:flex;gap:10px;pointer-events:auto}
+  .nav button{width:42px;height:42px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer;font-size:1.1rem;backdrop-filter:blur(10px);transition:.2s;display:grid;place-items:center}
+  .nav button:hover{border-color:var(--accent);color:var(--accent);transform:translateY(-2px)}
+  .counter{font-family:'JetBrains Mono';font-size:.85rem;color:var(--muted);align-self:center;min-width:54px;text-align:center}
+  .progress{position:fixed;top:0;left:0;height:3px;background:linear-gradient(90deg,var(--accent),var(--accent2));z-index:20;transition:width .5s ease;box-shadow:0 0 12px var(--accent)}
+  .hint{position:fixed;top:18px;right:9vw;z-index:10;font-size:.78rem;color:var(--muted);font-weight:300;opacity:.7}
+  kbd{font-family:'JetBrains Mono';background:var(--card);border:1px solid var(--line);border-radius:6px;padding:2px 7px;font-size:.75rem}
+  .big-token{font-family:'JetBrains Mono';font-size:clamp(1.1rem,2vw,1.6rem);color:var(--accent);margin-top:8px}
+  @media (max-width:780px){.steps,.row{grid-template-columns:1fr}.slide{padding:8vh 7vw}td:first-child{width:auto}}
+</style>
+</head>
+<body>
+<div class="bg-orbs"><div class="orb a"></div><div class="orb b"></div><div class="orb c"></div></div>
+<div class="grid-overlay"></div>
+<div class="progress" id="prog"></div>
+<div class="hint">ใช้ <kbd>←</kbd> <kbd>→</kbd> เลื่อนสไลด์</div>
+
+<div class="deck" id="deck">
+
+  <!-- 1 TITLE -->
+  <section class="slide active">
+    <div class="reveal kicker">Fortal Interactive · Team Guide</div>
+    <h1 class="reveal">เสียบ <span class="grad">Token</span><br>ให้ Claude Code ใช้งานได้</h1>
+    <p class="reveal sub">ทุกคนมี Claude Code อยู่แล้ว — เหลือแค่เอา Token จากพี่นิกมาเสียบ ก็ใช้งานได้เลย ใช้เวลาไม่ถึง 2 นาที</p>
+    <div class="reveal">
+      <span class="pill">⏱️ <b>~2 นาที</b></span>
+      <span class="pill">🔑 Token จาก <b>พี่นิก</b></span>
+      <span class="pill">💻 <b>CMD</b> หรือ <b>VS Code</b></span>
+    </div>
+  </section>
+
+  <!-- 2 OVERVIEW -->
+  <section class="slide">
+    <div class="reveal kicker">ทำแค่ 2 อย่าง</div>
+    <h2 class="reveal">ง่ายกว่าที่คิด</h2>
+    <div class="steps">
+      <div class="reveal step-card">
+        <div class="n">01</div>
+        <h3>ขอ Token จากพี่นิก</h3>
+        <p>ทักขอ Token กลางของทีม → copy เก็บไว้</p>
+      </div>
+      <div class="reveal step-card">
+        <div class="n">02</div>
+        <h3>เสียบ Token</h3>
+        <p>ตั้งค่าใน <b style="color:var(--fg)">CMD</b> หรือ <b style="color:var(--fg)">VS Code</b> → จบ ใช้ได้เลย</p>
+      </div>
+    </div>
+    <div class="reveal note info"><span class="ic">📋</span><span><b>ก่อนเริ่ม:</b> ต้องอยู่ในทีม Claude ของพี่นิกก่อน — เช็คเมล กดรับคำเชิญ แล้ว Login <code>claude.ai</code> ด้วยอีเมลตัวเอง (ส่วนใหญ่ทำขั้นนี้กันแล้ว ถ้าทำแล้วข้ามไปได้เลย)</span></div>
+  </section>
+
+  <!-- 3 GET TOKEN -->
+  <section class="slide">
+    <div class="reveal kicker">ขั้นที่ 1</div>
+    <h2 class="reveal">ขอ Token จากพี่นิก</h2>
+    <div class="row">
+      <div class="reveal list">
+        <div class="li"><div class="dot">1</div><div class="txt"><b>ทักพี่นิก</b><span>ขอ "Claude Code Token" — token กลางที่ทีมใช้ร่วมกัน</span></div></div>
+        <div class="li"><div class="dot">2</div><div class="txt"><b>รับ token</b><span>เป็นข้อความยาวๆ ขึ้นต้นด้วย <code>sk-ant-</code> หรือ <code>claude_</code></span></div></div>
+        <div class="li"><div class="dot">3</div><div class="txt"><b>Copy เก็บไว้</b><span>เดี๋ยวเอาไปวางในขั้นต่อไป — อย่าทำหาย</span></div></div>
+      </div>
+      <div class="reveal">
+        <div class="code">
+          <div class="bar"><i></i><i></i><i></i><span class="lbl">token จากพี่นิก (ตัวอย่าง)</span></div>
+<pre><span class="tok">claude_</span>xxxxxxxxxxxxxxxx
+xxxxxxxxxxxxxxxxxxxxxx</pre>
+        </div>
+        <div class="note warn"><span class="ic">🔒</span><span>Token = กุญแจบ้าน — <b>ห้ามส่งคนนอกทีม / ห้ามโพสต์ลงแชทกลุ่ม / ห้าม commit ขึ้น git</b></span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4 CMD -->
+  <section class="slide">
+    <div class="reveal kicker">ขั้นที่ 2 · วิธี A</div>
+    <div class="reveal opt-head">🅰️ เสียบ Token ใน CMD (Command Prompt)</div>
+    <div class="row">
+      <div class="reveal">
+        <p class="sub" style="margin-top:6px">ตั้งแบบ<b class="accent"> ถาวร</b> — ตั้งครั้งเดียว ใช้ได้ตลอด (แนะนำ)</p>
+        <div class="code">
+          <div class="bar"><i></i><i></i><i></i><span class="lbl">ตั้งถาวร</span></div>
+<pre><span class="cmt"># เปลี่ยน YOUR_TOKEN เป็น token จริงจากพี่นิก</span>
+setx CLAUDE_CODE_OAUTH_TOKEN <span class="str">"YOUR_TOKEN"</span>
+
+<span class="cmt"># เช็คว่าเข้าแล้ว (ต้องเปิด CMD ใหม่ก่อน)</span>
+echo %CLAUDE_CODE_OAUTH_TOKEN%</pre>
+        </div>
+      </div>
+      <div class="reveal">
+        <p class="sub" style="margin-top:6px">เสร็จแล้วลองใช้</p>
+        <div class="code">
+          <div class="bar"><i></i><i></i><i></i><span class="lbl">ใช้งาน</span></div>
+<pre>claude</pre>
+        </div>
+        <div class="note warn"><span class="ic">⚠️</span><span>หลังรัน <code>setx</code> ต้อง <b>ปิด CMD แล้วเปิดใหม่</b> เสมอ ไม่งั้นค่ายังไม่เข้า</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5 VS Code -->
+  <section class="slide">
+    <div class="reveal kicker">ขั้นที่ 2 · วิธี B</div>
+    <div class="reveal opt-head">🅱️ เสียบ Token ใน VS Code</div>
+    <div class="row">
+      <div class="reveal list">
+        <div class="li"><div class="dot">1</div><div class="txt"><b>ตั้ง Token ด้วย setx</b><span>VS Code อ่านค่าจาก Environment ของ Windows → ใช้คำสั่งเดียวกับวิธี A</span></div></div>
+        <div class="li"><div class="dot">2</div><div class="txt"><b>ปิด–เปิด VS Code ใหม่</b><span>ปิดให้สนิททุกหน้าต่าง (ไม่ใช่แค่ปิดแท็บ) แล้วเปิดใหม่</span></div></div>
+        <div class="li"><div class="dot">3</div><div class="txt"><b>เปิด Terminal แล้วใช้เลย</b><span>กด <code>Ctrl+`</code> → พิมพ์ <code>claude</code> หรือใช้ผ่านปุ่ม Extension</span></div></div>
+      </div>
+      <div class="reveal">
+        <p class="sub" style="margin-top:6px">หรือตั้งเฉพาะใน VS Code ผ่าน <code>settings.json</code></p>
+        <div class="code">
+          <div class="bar"><i></i><i></i><i></i><span class="lbl">settings.json</span></div>
+<pre><span class="str">"terminal.integrated.env.windows"</span>: {
+  <span class="tok">"CLAUDE_CODE_OAUTH_TOKEN"</span>: <span class="str">"YOUR_TOKEN"</span>
+}</pre>
+        </div>
+        <div class="note warn"><span class="ic">⚠️</span><span>วิธีนี้ token อยู่ในไฟล์ settings — <b>อย่าเผลอ commit ขึ้น git</b></span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6 TEST + TROUBLESHOOT -->
+  <section class="slide">
+    <div class="reveal kicker">เช็ค &amp; แก้ปัญหา</div>
+    <h2 class="reveal">ใช้ได้จริงรึยัง?</h2>
+    <div class="reveal code" style="max-width:640px;margin-top:20px">
+      <div class="bar"><i></i><i></i><i></i><span class="lbl">ทดสอบ</span></div>
+<pre>claude -p <span class="str">"สวัสดี ทดสอบการเชื่อมต่อ"</span>   <span class="cmt"># ตอบกลับ = พร้อมใช้ 🎉</span></pre>
+    </div>
+    <table class="reveal">
+      <tr><th>อาการ</th><th>ทางแก้</th></tr>
+      <tr><td><b>ตั้ง setx แล้วยังใช้ไม่ได้</b></td><td>ปิด–เปิด CMD / VS Code ใหม่ ค่าถึงโหลด</td></tr>
+      <tr><td><b>echo โชว์ <code>%CLAUDE...%</code> เฉยๆ</b></td><td>ยังไม่ได้ตั้ง / สะกดชื่อตัวแปรผิด ต้องเป๊ะ <code>CLAUDE_CODE_OAUTH_TOKEN</code></td></tr>
+      <tr><td><b>"Authorization failed" / 401</b></td><td>Token หมดอายุ/ผิด → ขอใหม่จากพี่นิก</td></tr>
+      <tr><td><b>ยังเด้งให้ login เอง</b></td><td>token ยังไม่เข้า → เช็ค echo + เปิด terminal ใหม่</td></tr>
+    </table>
+  </section>
+
+  <!-- 7 APPENDIX -->
+  <section class="slide">
+    <div class="reveal kicker">ภาคผนวก · สำหรับพี่นิก</div>
+    <h2 class="reveal">วิธีสร้าง <span class="grad">Token กลาง</span></h2>
+    <div class="row">
+      <div class="reveal list">
+        <div class="li"><div class="dot">1</div><div class="txt"><b>ใช้เครื่องที่ login subscription อยู่</b><span>บัญชี Pro / Max / Team (ฟรีไม่ได้)</span></div></div>
+        <div class="li"><div class="dot">2</div><div class="txt"><b>รันคำสั่งสร้าง token</b><span>เด้ง browser → Authorize</span></div></div>
+        <div class="li"><div class="dot">3</div><div class="txt"><b>Copy token ทันที</b><span>มัน print ออกมาครั้งเดียว ไม่เซฟให้</span></div></div>
+        <div class="li"><div class="dot">4</div><div class="txt"><b>ส่งให้ทีมแบบปลอดภัย</b><span>Token อายุ <b style="color:var(--fg)">1 ปี</b> หมดแล้วรันใหม่</span></div></div>
+      </div>
+      <div class="reveal">
+        <div class="code">
+          <div class="bar"><i></i><i></i><i></i><span class="lbl">สำหรับพี่นิก</span></div>
+<pre><span class="cmt"># สร้าง token อายุ 1 ปี</span>
+claude setup-token</pre>
+        </div>
+        <div class="note ok"><span class="ic">📄</span><span>อ้างอิง: code.claude.com/docs/en/authentication</span></div>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<div class="hud">
+  <div class="brand">จัดทำโดย <b>Friday</b> 🤖 · Oracle ของภูมิ · <span style="opacity:.6">v1.0</span></div>
+  <div class="nav">
+    <button onclick="go(-1)" aria-label="prev">‹</button>
+    <span class="counter" id="counter">1 / 7</span>
+    <button onclick="go(1)" aria-label="next">›</button>
+  </div>
+</div>
+
+<script>
+  const slides=[...document.querySelectorAll('.slide')];
+  let i=0;
+  function render(){
+    slides.forEach((s,n)=>s.classList.toggle('active',n===i));
+    document.getElementById('counter').textContent=(i+1)+' / '+slides.length;
+    document.getElementById('prog').style.width=((i+1)/slides.length*100)+'%';
+  }
+  function go(d){i=Math.max(0,Math.min(slides.length-1,i+d));render();}
+  window.addEventListener('keydown',e=>{
+    if(e.key==='ArrowRight'||e.key===' '||e.key==='PageDown'){go(1);e.preventDefault();}
+    if(e.key==='ArrowLeft'||e.key==='PageUp'){go(-1);e.preventDefault();}
+    if(e.key==='Home'){i=0;render();}
+    if(e.key==='End'){i=slides.length-1;render();}
+  });
+  let sx=0;
+  addEventListener('touchstart',e=>sx=e.touches[0].clientX,{passive:true});
+  addEventListener('touchend',e=>{const dx=e.changedTouches[0].clientX-sx;if(Math.abs(dx)>50)go(dx<0?1:-1);},{passive:true});
+  render();
+</script>
+</body>
+</html>
